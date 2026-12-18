@@ -634,3 +634,37 @@ span.file-item-name { color: var(--text); cursor: default; }
 .booking.flight .route-line span { background: transparent; color: #fff; text-shadow: 0 0 6px rgba(91, 108, 255, .9); }
 .plan-tools .btn.primary { background: var(--g-hero); color: #fff; }
 .btn.primary { box-shadow: 0 10px 20px -14px rgba(13, 138, 124, .9); }
+
+/* ---------- Ruhiger Look: neutrale Kacheln, eine Akzentfarbe ---------- */
+:root {
+  --g-hero: linear-gradient(150deg, #0f7d71, #0a5a63);
+  --g-flight: var(--surface-2);
+}
+.hero { box-shadow: var(--shadow); }
+.hero::after { background: radial-gradient(circle, rgba(255, 209, 102, .35), rgba(255, 209, 102, 0) 68%); }
+.plan-summary { box-shadow: var(--shadow); }
+.tabbar button[aria-current="page"] .ico { background: var(--primary-soft); color: inherit; }
+.plan-tools .btn.primary { background: var(--primary); color: var(--primary-ink); }
+
+.tile, .t-rate, .t-clock, .t-pack, .t-cash, .t-thai, .t-sos, .t-links, .t-hotel, .t-flight, .t-transport, .t-activity {
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+}
+.tile::after { display: none; }
+.tile-label { color: var(--muted); opacity: 1; }
+.tile-sub, .tile-foot { color: var(--muted); opacity: 1; }
+.tile-btn { background: var(--surface-2); color: var(--text); }
+.tile-bar { background: var(--surface-2); }
+.tile-bar span, .t-rate .tile-bar span { background: var(--primary); }
+.tile-bar.over span { background: var(--danger); }
+.tile-route i { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px); }
+.tile-route i::after { color: var(--primary); }
+.t-cash .tile-actions .tile-btn { background: var(--primary); color: var(--primary-ink); }
+.cash-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.t-sos .tile-name, .t-sos .tile-big { color: var(--danger); }
+.home-main .tile { border-left: 0; }
+
+.booking.flight .route { background: var(--surface-2); color: var(--text); }
+.booking.flight .route small { color: var(--muted); }
+.booking.flight .route-line { background: var(--line); }
+.booking.flight .route-line span { color: var(--flight); text-shadow: none; }
+.booking, .booking.flight, .booking.hotel, .booking.transport, .booking.activity, .itin-mini, .next-item { --type: var(--primary); }

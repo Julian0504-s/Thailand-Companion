@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <header class="topbar">
@@ -44,6 +44,8 @@
         <p class="hero-sub" id="cd-sub"></p>
       </div>
 
+      <div class="tile wide t-cash" id="tile-cash" role="button" tabindex="0" data-go="money" data-view="cash"></div>
+
       <div id="home-main" class="home-main"></div>
 
       <div class="tiles">
@@ -55,13 +57,7 @@
           <span class="tile-foot">🇦🇹 Wien <b id="clock-at">–</b> <span id="clock-diff"></span><span id="clock-at-date" hidden></span></span>
         </div>
         <button class="tile t-pack" type="button" id="tile-pack" data-go="pack"></button>
-        <button class="tile t-cash" type="button" id="tile-cash" data-go="money" data-view="cash"></button>
         <button class="tile t-thai" type="button" id="tile-thai" data-go="phrases"></button>
-        <button class="tile t-sos" type="button" data-go="sos">
-          <span class="tile-label">🆘 Notfall</span>
-          <span class="tile-big">1155</span>
-          <span class="tile-sub">Touristenpolizei</span>
-        </button>
       </div>
     </section>
 
@@ -427,14 +423,14 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
-  <script src="js/files.js?v=7"></script>
-  <script src="js/calendar.js?v=7"></script>
-  <script src="js/plan.js?v=7"></script>
-  <script src="js/importer.js?v=7"></script>
-  <script src="js/links.js?v=7"></script>
-  <script src="js/cash.js?v=7"></script>
-  <script src="js/home.js?v=7"></script>
+  <script src="js/data.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
+  <script src="js/files.js?v=8"></script>
+  <script src="js/calendar.js?v=8"></script>
+  <script src="js/plan.js?v=8"></script>
+  <script src="js/importer.js?v=8"></script>
+  <script src="js/links.js?v=8"></script>
+  <script src="js/cash.js?v=8"></script>
+  <script src="js/home.js?v=8"></script>
 </body>
 </html>

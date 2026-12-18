@@ -101,11 +101,27 @@
     const today = P().todayISO();
     const exp = store.get('expenses', []).filter((e) => e.date === today && e.cat !== 'settle');
     const sum = exp.reduce((a, e) => a + (e.cur === 'EUR' ? e.amount * (e.rate || r) : e.amount), 0);
+    const budget = Number(store.get('cashBudget', 0)) || 0;
+    const left = budget - sum;
     $('#tile-cash').replaceChildren(
       h('span', { class: 'tile-label', text: '👛 Heute ausgegeben' }),
-      h('span', { class: 'tile-big', text: fmt(Math.round(sum), 0) + ' ฿' }),
-      h('span', { class: 'tile-sub', text: `≈ ${fmt(sum / r, 2)} €` }),
-      h('span', { class: 'tile-foot', text: exp.length ? `${exp.length} ${exp.length === 1 ? 'Ausgabe' : 'Ausgaben'}` : '＋ Ausgabe erfassen' }));
+      h('span', { class: 'cash-row' },
+        h('span', { class: 'tile-big', text: fmt(Math.round(sum), 0) + ' ฿' }),
+        h('span', { class: 'tile-sub', text: `≈ ${fmt(sum / r, 2)} €` })),
+      budget ? h('span', { class: 'tile-bar' + (left < 0 ? ' over' : '') }, h('span', { style: `width:${Math.min(100, (sum / budget) * 100)}%` })) : null,
+      h('span', { class: 'tile-foot' },
+        budget
+          ? (left >= 0 ? `Noch ${fmt(Math.round(left), 0)} ฿ vom Tagesbudget` : `${fmt(Math.round(-left), 0)} ฿ über dem Tagesbudget`)
+          : (exp.length ? `${exp.length} ${exp.length === 1 ? 'Ausgabe' : 'Ausgaben'} heute` : 'Noch nichts ausgegeben')),
+      h('span', { class: 'tile-actions' },
+        pill('＋ Ausgabe erfassen', {
+          onclick: () => {
+            window.TC.go('money');
+            const v = document.querySelector('[data-money-view="cash"]');
+            if (v) v.click();
+            setTimeout(() => { const a = $('#cash-amount'); if (a) a.focus(); }, 50);
+          }
+        })));
 
     const g = window.GENDER_FORMS[store.get('gender', 'm')];
     $('#tile-thai').replaceChildren(
