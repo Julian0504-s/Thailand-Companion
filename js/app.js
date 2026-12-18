@@ -77,24 +77,42 @@
   });
 
   // ---------- Tabs ----------
-  const TABS = ['countdown', 'plan', 'pack', 'money', 'phrases', 'links', 'sos'];
+  const TABS = ['countdown', 'plan', 'money', 'phrases', 'more', 'pack', 'links', 'sos', 'settings'];
+  const PARENT = { pack: 'more', links: 'more', sos: 'more', settings: 'more' };
+  let currentTab = null;
   function showTab(name) {
     if (!TABS.includes(name)) name = 'countdown';
     for (const t of TABS) $('#tab-' + t).hidden = t !== name;
+    const navTab = PARENT[name] || name;
     for (const b of $$('.tabbar button')) {
-      if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+      if (b.dataset.tab === navTab) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     }
     $('#page-title').textContent = $('#tab-' + name).dataset.title;
+    $('#back-btn').hidden = !PARENT[name];
+    $('#sos-btn').hidden = name === 'sos';
+    document.body.dataset.tab = name;
     store.set('tab', name);
+    currentTab = name;
     window.scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent('tc:tab', { detail: name }));
   }
-  for (const b of $$('.tabbar button')) {
-    b.addEventListener('click', () => {
-      history.replaceState(null, '', '#' + b.dataset.tab);
-      showTab(b.dataset.tab);
-    });
+  function go(name) {
+    history.replaceState(null, '', '#' + name);
+    showTab(name);
   }
+  window.TC.go = go;
+  for (const b of $$('.tabbar button')) b.addEventListener('click', () => go(b.dataset.tab));
+  $('#back-btn').addEventListener('click', () => go(PARENT[currentTab] || 'countdown'));
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-go]');
+    if (!el) return;
+    go(el.dataset.go);
+    if (el.dataset.view) {
+      const v = document.querySelector(`[data-money-view="${el.dataset.view}"]`);
+      if (v) v.click();
+    }
+  });
   showTab(location.hash.slice(1) || store.get('tab', 'countdown'));
 
   // ---------- 1. Countdown ----------
@@ -111,7 +129,7 @@
       label.textContent = 'Wann geht es los?';
       grid.hidden = false; tripDay.hidden = true;
       ['#cd-days', '#cd-hours', '#cd-mins'].forEach((s) => { $(s).textContent = '–'; });
-      sub.textContent = 'Trag unten dein Abflugdatum ein.';
+      sub.textContent = 'Abflugdatum unter Mehr → Reisedaten eintragen.';
       return;
     }
     const now = new Date();

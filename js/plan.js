@@ -330,26 +330,8 @@
   }
 
   // "Als Nächstes" auf der Startseite
-  function renderNextUp() {
-    const box = $('#next-up');
-    const upcoming = bookings.filter((b) => !isPast(b)).slice(0, 3);
-    if (!upcoming.length) { box.replaceChildren(); return; }
-    box.replaceChildren(h('div', { class: 'card' },
-      h('h2', { text: 'Als Nächstes' }),
-      h('div', { class: 'next-list' }, upcoming.map((b) => {
-        const d = new Date(b.date + 'T00:00');
-        const when = b.type === 'hotel' ? 'Check-in ' + (ciWin(b) || '') : startTime(b);
-        return h('button', {
-          class: 'next-item ' + b.type, type: 'button',
-          onclick: () => { history.replaceState(null, '', '#plan'); $('.tabbar [data-tab="plan"]').click(); }
-        },
-          h('span', { class: 'next-date' }, h('b', { text: String(d.getDate()) }), h('small', { text: d.toLocaleDateString('de-AT', { month: 'short' }).replace('.', '') })),
-          h('span', { class: 'next-text' },
-            h('b', { text: iconOf(b) + ' ' + titleOf(b) }),
-            h('small', { text: [fmtDay(b.date), when].filter(Boolean).join(', ') })));
-      }))
-    ));
-  }
+  // Startseite neu zeichnen lassen
+  function renderNextUp() { document.dispatchEvent(new CustomEvent('tc:plan')); }
 
   // ---------- Formular ----------
   const dlg = $('#booking-dialog');
@@ -689,7 +671,8 @@
   window.TC.plan = {
     TYPES, AIRLINES, AIRPORTS, parseBCBP, openForm, attachFiles,
     addFlights: (legs, files) => addScannedLegs(legs, files),
-    all: () => bookings, isPast, titleOf, iconOf, fmtDay, airportName, ciWin, coWin
+    all: () => bookings, isPast, titleOf, iconOf, fmtDay, airportName, ciWin, coWin,
+    showForDriver, nightsOf, endDateOf, todayISO, startTime, mapsUrl, hotelQuery, telHref, flightKey
   };
 
   render();

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Thailand Companion</title>
   <meta name="description" content="Offline-Reisebegleiter für Thailand">
-  <meta name="theme-color" content="#eef3f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b1715" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f1f3f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c101b" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Thailand">
@@ -14,21 +14,23 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <header class="topbar">
-    <h1 id="page-title">Countdown</h1>
+    <button id="back-btn" class="icon-btn back-btn" type="button" aria-label="Zurück" hidden>‹</button>
+    <h1 id="page-title">Start</h1>
     <div class="topbar-actions">
       <span id="offline-badge" class="badge" hidden>Offline</span>
+      <button id="sos-btn" class="sos-pill" type="button" data-go="sos" aria-label="Notfall">SOS</button>
       <button id="theme-btn" class="icon-btn" type="button" aria-label="Farbmodus wechseln" title="Farbmodus wechseln"></button>
     </div>
   </header>
 
   <main id="main">
     <!-- 1. Countdown -->
-    <section id="tab-countdown" class="tab" data-title="Countdown">
-      <div class="card hero">
+    <section id="tab-countdown" class="tab home" data-title="Sawasdee 👋">
+      <div class="hero">
         <p class="hero-label" id="cd-label">Bis zum Abflug</p>
         <div class="cd-grid" id="cd-grid">
           <div class="cd-cell"><span class="cd-num" id="cd-days">–</span><span class="cd-unit">Tage</span></div>
@@ -42,16 +44,41 @@
         <p class="hero-sub" id="cd-sub"></p>
       </div>
 
-      <div class="card clocks" aria-label="Uhrzeit">
-        <div class="clock"><span class="clock-place">🇹🇭 Bangkok</span><span class="clock-time" id="clock-th">–</span><span class="clock-date" id="clock-th-date"></span></div>
-        <div class="clock-diff" id="clock-diff"></div>
-        <div class="clock"><span class="clock-place">🇦🇹 Wien</span><span class="clock-time" id="clock-at">–</span><span class="clock-date" id="clock-at-date"></span></div>
+      <div id="home-main" class="home-main"></div>
+
+      <div class="tiles">
+        <button class="tile t-rate" type="button" id="tile-rate" data-go="money" data-view="calc"></button>
+        <div class="tile t-clock" aria-label="Uhrzeit Bangkok und Wien">
+          <span class="tile-label">🇹🇭 Bangkok</span>
+          <span class="tile-big" id="clock-th">–</span>
+          <span class="tile-sub"><span id="clock-th-date"></span></span>
+          <span class="tile-foot">🇦🇹 Wien <b id="clock-at">–</b> <span id="clock-diff"></span><span id="clock-at-date" hidden></span></span>
+        </div>
+        <button class="tile t-pack" type="button" id="tile-pack" data-go="pack"></button>
+        <button class="tile t-cash" type="button" id="tile-cash" data-go="money" data-view="cash"></button>
+        <button class="tile t-thai" type="button" id="tile-thai" data-go="phrases"></button>
+        <button class="tile t-sos" type="button" data-go="sos">
+          <span class="tile-label">🆘 Notfall</span>
+          <span class="tile-big">1155</span>
+          <span class="tile-sub">Touristenpolizei</span>
+        </button>
       </div>
+    </section>
 
-      <div id="next-up"></div>
+    <!-- Mehr -->
+    <section id="tab-more" class="tab" data-title="Mehr" hidden>
+      <div class="tiles">
+        <button class="tile t-pack" type="button" data-go="pack"><span class="tile-ico">🎒</span><span class="tile-name">Packliste</span><span class="tile-sub" id="more-pack"></span></button>
+        <button class="tile t-links" type="button" data-go="links"><span class="tile-ico">🔗</span><span class="tile-name">Links</span><span class="tile-sub">12Go, Grab, TDAC …</span></button>
+        <button class="tile t-sos" type="button" data-go="sos"><span class="tile-ico">🆘</span><span class="tile-name">Notfall</span><span class="tile-sub">Notrufe, Botschaft, Versicherung</span></button>
+        <button class="tile t-clock" type="button" data-go="settings"><span class="tile-ico">⚙️</span><span class="tile-name">Reisedaten</span><span class="tile-sub">Abflug, Rückflug, Backup</span></button>
+      </div>
+    </section>
 
+    <!-- Einstellungen -->
+    <section id="tab-settings" class="tab" data-title="Reisedaten" hidden>
       <form class="card form" id="trip-form">
-        <h2>Reisedaten</h2>
+        <h2>Abflug &amp; Rückflug</h2>
         <label>Abflug (Datum &amp; Uhrzeit)
           <input type="datetime-local" id="trip-start" required>
         </label>
@@ -61,6 +88,15 @@
         <button class="btn primary" type="submit">Speichern</button>
         <p class="hint">Die Zeiten beziehen sich auf die Uhr deines Handys.</p>
       </form>
+      <div class="card">
+        <h2>Datensicherung</h2>
+        <p class="hint" style="margin-top:0">Alle Daten liegen nur auf diesem Handy. Sichere sie als Datei (inkl. angehängter PDFs) – z. B. bevor du den Browser-Speicher löschst oder das Handy wechselst.</p>
+        <div class="actions-row" style="margin-top:12px">
+          <button class="btn" type="button" id="backup-export">⬇ Sichern</button>
+          <label class="btn" for="backup-import">⬆ Wiederherstellen</label>
+        </div>
+        <input type="file" id="backup-import" accept="application/json,.json" hidden>
+      </div>
     </section>
 
     <!-- 2. Packliste -->
@@ -234,15 +270,6 @@
         </label>
         <button class="btn primary" type="submit">Hinzufügen</button>
       </form>
-      <div class="card">
-        <h2>Datensicherung</h2>
-        <p class="hint" style="margin-top:0">Alle Daten liegen nur auf diesem Handy. Sichere sie als Datei (inkl. angehängter PDFs) – z. B. bevor du den Browser-Speicher löschst oder das Handy wechselst.</p>
-        <div class="actions-row" style="margin-top:12px">
-          <button class="btn" type="button" id="backup-export">⬇ Sichern</button>
-          <label class="btn" for="backup-import">⬆ Wiederherstellen</label>
-        </div>
-        <input type="file" id="backup-import" accept="application/json,.json" hidden>
-      </div>
     </section>
 
     <!-- 6. Notfall -->
@@ -291,13 +318,11 @@
   </main>
 
   <nav class="tabbar" aria-label="Hauptnavigation">
-    <button type="button" data-tab="countdown" aria-label="Countdown"><span class="ico">⏳</span><span>Start</span></button>
-    <button type="button" data-tab="plan" aria-label="Reiseplan"><span class="ico">✈️</span><span>Plan</span></button>
-    <button type="button" data-tab="pack" aria-label="Packliste"><span class="ico">🎒</span><span>Packen</span></button>
-    <button type="button" data-tab="money" aria-label="Währungsrechner"><span class="ico">฿</span><span>Geld</span></button>
-    <button type="button" data-tab="phrases" aria-label="Thai-Sprachhilfe"><span class="ico">ก</span><span>Thai</span></button>
-    <button type="button" data-tab="links" aria-label="Links"><span class="ico">🔗</span><span>Links</span></button>
-    <button type="button" data-tab="sos" aria-label="Notfall" class="sos"><span class="ico">🆘</span><span>SOS</span></button>
+    <button type="button" data-tab="countdown"><span class="ico">🏠</span><span>Start</span></button>
+    <button type="button" data-tab="plan"><span class="ico">🗺️</span><span>Plan</span></button>
+    <button type="button" data-tab="money"><span class="ico">฿</span><span>Geld</span></button>
+    <button type="button" data-tab="phrases"><span class="ico">ก</span><span>Thai</span></button>
+    <button type="button" data-tab="more"><span class="ico">☰</span><span>Mehr</span></button>
   </nav>
 
   <dialog id="booking-dialog">
@@ -402,13 +427,14 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
-  <script src="js/files.js?v=6"></script>
-  <script src="js/calendar.js?v=6"></script>
-  <script src="js/plan.js?v=6"></script>
-  <script src="js/importer.js?v=6"></script>
-  <script src="js/links.js?v=6"></script>
-  <script src="js/cash.js?v=6"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
+  <script src="js/files.js?v=7"></script>
+  <script src="js/calendar.js?v=7"></script>
+  <script src="js/plan.js?v=7"></script>
+  <script src="js/importer.js?v=7"></script>
+  <script src="js/links.js?v=7"></script>
+  <script src="js/cash.js?v=7"></script>
+  <script src="js/home.js?v=7"></script>
 </body>
 </html>
