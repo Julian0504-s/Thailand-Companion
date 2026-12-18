@@ -52,10 +52,11 @@
     } else if (b.type === 'hotel') {
       title = `🏨 ${b.name}`;
       location = b.address || [b.name, b.city].filter(Boolean).join(', ');
-      details = lines(b.city, b.checkinTime && 'Check-in ab ' + b.checkinTime, b.checkoutTime && 'Check-out bis ' + b.checkoutTime,
+      const P = window.TC.plan;
+      details = lines(b.city, P.ciWin(b) && 'Check-in ' + P.ciWin(b), P.coWin(b) && 'Check-out ' + P.coWin(b),
         b.phone && 'Telefon: ' + b.phone, b.ref && 'Buchungsnummer: ' + b.ref, b.url, b.notes);
-      start = toUTC(b.date, b.checkinTime || '14:00', THAI);
-      end = toUTC(b.endDate || addDays(b.date, 1), b.checkoutTime || '12:00', THAI);
+      start = toUTC(b.date, b.checkinTime || b.checkinTimeTo || '14:00', THAI);
+      end = toUTC(b.endDate || addDays(b.date, 1), b.checkoutTime || b.checkoutTimeFrom || '12:00', THAI);
       if (end <= start) end = new Date(start.getTime() + 3600000);
     } else if (b.type === 'transport') {
       title = `${P.iconOf(b)} ${b.kind || 'Transport'}: ${b.from} → ${b.to}`;

@@ -44,8 +44,8 @@
     hotel: [
       { k: 'name', label: 'Name der Unterkunft', req: true },
       { k: 'city', label: 'Ort', ph: 'z. B. Krabi' },
-      { row: [{ k: 'date', label: 'Check-in', type: 'date', req: true }, { k: 'checkinTime', label: 'Check-in ab', type: 'time' }] },
-      { row: [{ k: 'endDate', label: 'Check-out', type: 'date' }, { k: 'checkoutTime', label: 'Check-out bis', type: 'time' }] },
+      { group: 'Check-in', row: [{ k: 'date', label: 'Datum', type: 'date', req: true }, { k: 'checkinTime', label: 'von', type: 'time' }, { k: 'checkinTimeTo', label: 'bis', type: 'time' }] },
+      { group: 'Check-out', row: [{ k: 'endDate', label: 'Datum', type: 'date' }, { k: 'checkoutTimeFrom', label: 'von', type: 'time' }, { k: 'checkoutTime', label: 'bis', type: 'time' }] },
       { k: 'address', label: 'Adresse (gern auch auf Thai – zum Zeigen für Fahrer)', type: 'textarea', rows: 2 },
       { k: 'phone', label: 'Telefon', type: 'tel' },
       { k: 'ref', label: 'Buchungsnummer' },
@@ -119,76 +119,98 @@
       }
     }, h('small', { text: label }), value);
   }
-  const linkBtn = (text, href) => h('a', { class: 'btn small', href, target: '_blank', rel: 'noopener' }, text);
   const mapsUrl = (q) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+
+  const timeWin = (a, b) => (a && b ? `${a}–${b}` : a ? `ab ${a}` : b ? `bis ${b}` : '');
+  const ciWin = (b) => timeWin(b.checkinTime, b.checkinTimeTo);
+  const coWin = (b) => timeWin(b.checkoutTimeFrom, b.checkoutTime);
+  const nightsText = (n) => `${n} ${n === 1 ? 'Nacht' : 'Nächte'}`;
+  const telHref = (p) => 'tel:' + p.replace(/[^\d+]/g, '');
+  const hotelQuery = (b) => b.address || [b.name, b.city].filter(Boolean).join(', ');
+
+  // Kompakte Aktions-Schaltfläche (Link oder Button)
+  function act(icon, text, props) {
+    const isLink = !!props.href;
+    return h(isLink ? 'a' : 'button', {
+      class: 'act', type: isLink ? null : 'button',
+      target: isLink && !props.href.startsWith('tel:') ? '_blank' : null,
+      rel: isLink ? 'noopener' : null, ...props
+    }, h('span', { class: 'act-ico', 'aria-hidden': 'true', text: icon }), text);
+  }
+  const calAct = (b) => act('📅', 'Kalender', { onclick: () => window.TC.calendar.openFor(b) });
+  const editBtns = (b) => h('div', { class: 'card-tools' },
+    h('button', { class: 'mini-btn', type: 'button', 'aria-label': 'Bearbeiten', onclick: () => openForm(b.type, b) }, '✎'),
+    h('button', { class: 'mini-btn', type: 'button', 'aria-label': 'Löschen', onclick: () => deleteBooking(b) }, '🗑'));
+
+  // Aufenthalt: Check-in → Nächte → Check-out
+  function stayBar(b) {
+    const n = nightsOf(b);
+    return h('div', { class: 'stay' },
+      h('div', { class: 'stay-end' }, h('small', { text: 'Check-in' }), h('b', { text: fmtDay(b.date, { weekday: 'short', day: 'numeric', month: 'numeric' }) }), h('span', { text: ciWin(b) || 'Zeit offen' })),
+      h('div', { class: 'stay-nights', text: n ? nightsText(n) : '–' }),
+      h('div', { class: 'stay-end out' }, h('small', { text: 'Check-out' }), h('b', { text: b.endDate ? fmtDay(b.endDate, { weekday: 'short', day: 'numeric', month: 'numeric' }) : 'offen' }), h('span', { text: coWin(b) || 'Zeit offen' })));
+  }
 
   function card(b) {
     const past = isPast(b);
     const today = todayISO();
     const now = b.type === 'hotel' ? (b.date <= today && today <= endDateOf(b)) : b.date === today;
-    const meta = [];
-    let main, sub = [], chips = [], actions = [];
+    const badge = now ? h('span', { class: 'now-badge', text: b.type === 'hotel' ? 'Jetzt hier' : 'Heute' }) : null;
+    let body = [], chips = [], actions = [];
 
     if (b.type === 'flight') {
-      meta.push(b.flightNo, b.airline);
-      main = h('div', { class: 'route' },
-        h('div', {}, h('b', { text: b.from || '—' }), h('small', { text: airportName(b.from) })),
-        h('span', { class: 'route-arrow', text: '✈' }),
-        h('div', {}, h('b', { text: b.to || '—' }), h('small', { text: airportName(b.to) }))
+      const nextDay = b.depTime && b.arrTime && b.arrTime < b.depTime;
+      body.push(
+        h('div', { class: 'card-kicker' }, h('span', { text: '✈ ' + [b.flightNo, b.airline].filter(Boolean).join(' · ') }), badge),
+        h('div', { class: 'route' },
+          h('div', {}, h('b', { text: b.from || '—' }), h('span', { class: 'route-time', text: b.depTime || '' }), h('small', { text: airportName(b.from) })),
+          h('div', { class: 'route-line', 'aria-hidden': 'true' }, h('span', { text: '✈' })),
+          h('div', {}, h('b', { text: b.to || '—' }), h('span', { class: 'route-time', text: (b.arrTime || '') + (nextDay ? ' +1' : '') }), h('small', { text: airportName(b.to) }))
+        )
       );
-      if (b.depTime || b.arrTime) {
-        const nextDay = b.depTime && b.arrTime && b.arrTime < b.depTime ? ' (+1)' : '';
-        sub.push(`🕑 ${b.depTime || '?'} → ${b.arrTime || '?'}${nextDay} (Ortszeit)`);
-      }
       chips = [copyChip('Buchung', b.pnr), copyChip('Sitz', b.seat), copyChip('Terminal/Gate', b.terminal), copyChip('Passagier', b.passenger)];
-      actions.push(linkBtn('📡 Flugstatus', 'https://www.flightradar24.com/data/flights/' + flightKey(b.flightNo).toLowerCase()));
+      actions.push(act('📡', 'Flugstatus', { href: 'https://www.flightradar24.com/data/flights/' + flightKey(b.flightNo).toLowerCase() }));
     } else if (b.type === 'hotel') {
-      const n = nightsOf(b);
-      meta.push(b.city);
-      main = h('div', { class: 'card-title', text: b.name });
-      sub.push(`Check-in ${fmtDay(b.date)}${b.checkinTime ? ' ab ' + b.checkinTime : ''}`);
-      if (b.endDate) sub.push(`Check-out ${fmtDay(b.endDate)}${b.checkoutTime ? ' bis ' + b.checkoutTime : ''}${n ? ` · ${n} ${n === 1 ? 'Nacht' : 'Nächte'}` : ''}`);
-      if (b.address) sub.push('📍 ' + b.address);
+      body.push(
+        h('div', { class: 'card-kicker' }, h('span', { text: '🏨 ' + (b.city || 'Unterkunft') }), badge),
+        h('div', { class: 'card-title', text: b.name }),
+        stayBar(b),
+        b.address ? h('div', { class: 'booking-sub addr', text: b.address }) : null
+      );
       chips = [copyChip('Buchung', b.ref)];
-      actions.push(linkBtn('🗺 Karte', mapsUrl(b.address || [b.name, b.city].filter(Boolean).join(', '))));
-      if (b.phone) actions.push(h('a', { class: 'btn small', href: 'tel:' + b.phone.replace(/[^\d+]/g, '') }, '📞 Anrufen'));
-      actions.push(h('button', { class: 'btn small', type: 'button', onclick: () => showForDriver(b) }, '🚕 Fahrer zeigen'));
-      if (b.url) actions.push(linkBtn('🔗 Buchung', b.url));
+      actions.push(act('🗺', 'Maps', { href: mapsUrl(hotelQuery(b)) }));
+      if (b.phone) actions.push(act('📞', 'Anrufen', { href: telHref(b.phone) }));
+      actions.push(act('🚕', 'Fahrer', { onclick: () => showForDriver(b) }));
+      if (b.url) actions.push(act('🔗', 'Buchung', { href: b.url }));
     } else if (b.type === 'transport') {
-      meta.push(b.kind, b.provider);
-      main = h('div', { class: 'card-title', text: `${b.from} → ${b.to}` });
-      if (b.time) sub.push('🕑 Abfahrt ' + b.time);
-      if (b.meeting) sub.push('📍 ' + b.meeting);
+      body.push(
+        h('div', { class: 'card-kicker' }, h('span', { text: iconOf(b) + ' ' + [b.kind, b.provider].filter(Boolean).join(' · ') }), badge),
+        h('div', { class: 'card-title', text: `${b.from} → ${b.to}` }),
+        b.time ? h('div', { class: 'booking-sub', text: 'Abfahrt ' + b.time }) : null,
+        b.meeting ? h('div', { class: 'booking-sub addr', text: b.meeting }) : null
+      );
       chips = [copyChip('Buchung', b.ref)];
-      if (b.meeting) actions.push(linkBtn('🗺 Treffpunkt', mapsUrl(b.meeting)));
-      if (b.url) actions.push(linkBtn('🎫 Ticket', b.url));
+      if (b.meeting) actions.push(act('🗺', 'Treffpunkt', { href: mapsUrl(b.meeting) }));
+      if (b.url) actions.push(act('🎫', 'Ticket', { href: b.url }));
     } else {
-      main = h('div', { class: 'card-title', text: b.title });
-      if (b.time) sub.push('🕑 ' + b.time);
-      if (b.place) sub.push('📍 ' + b.place);
+      body.push(
+        h('div', { class: 'card-kicker' }, h('span', { text: '🎟 ' + (b.time ? b.time + ' Uhr' : 'Aktivität') }), badge),
+        h('div', { class: 'card-title', text: b.title }),
+        b.place ? h('div', { class: 'booking-sub addr', text: b.place }) : null
+      );
       chips = [copyChip('Buchung', b.ref)];
-      if (b.place) actions.push(linkBtn('🗺 Karte', mapsUrl(b.place)));
-      if (b.url) actions.push(linkBtn('🔗 Link', b.url));
+      if (b.place) actions.push(act('🗺', 'Karte', { href: mapsUrl(b.place) }));
+      if (b.url) actions.push(act('🔗', 'Link', { href: b.url }));
     }
+    actions.push(calAct(b));
 
-    return h('div', { class: `card booking ${b.type}${past ? ' past' : ''}${now ? ' now' : ''}` },
-      h('div', { class: 'booking-meta' },
-        h('span', { class: 'booking-icon', text: iconOf(b) }),
-        h('span', { text: [TYPES[b.type].label, ...meta].filter(Boolean).join(' · ') }),
-        now ? h('span', { class: 'now-badge', text: b.type === 'hotel' ? 'Aktuell' : 'Heute' }) : null,
-        h('button', { class: 'mini-btn', type: 'button', 'aria-label': 'Bearbeiten', onclick: () => openForm(b.type, b) }, '✎'),
-        h('button', {
-          class: 'mini-btn', type: 'button', 'aria-label': 'Löschen',
-          onclick: () => deleteBooking(b)
-        }, '🗑')
-      ),
-      main,
-      sub.map((t) => h('div', { class: 'booking-sub', text: t })),
+    return h('article', { class: `booking ${b.type}${past ? ' past' : ''}${now ? ' now' : ''}` },
+      editBtns(b),
+      body,
       chips.some(Boolean) ? h('div', { class: 'chip-row' }, chips) : null,
       b.notes ? h('div', { class: 'stop-notes', text: b.notes }) : null,
       fileRow(b),
-      h('div', { class: 'booking-actions' }, actions,
-        h('button', { class: 'btn small', type: 'button', onclick: () => window.TC.calendar.openFor(b) }, '📅 Kalender'))
+      h('div', { class: 'booking-actions' }, actions)
     );
   }
 
@@ -217,9 +239,46 @@
     }, `${label} (${n})`)));
   }
 
+  // Kopfzeile des Plans: Zeitraum, Nächte, Anzahl
+  function renderSummary() {
+    const box = $('#plan-summary');
+    if (!bookings.length) { box.replaceChildren(); return; }
+    const first = bookings[0].date;
+    const last = bookings.reduce((m, b) => (endDateOf(b) > m ? endDateOf(b) : m), first);
+    const days = Math.round((new Date(last + 'T00:00') - new Date(first + 'T00:00')) / 86400000) + 1;
+    const count = (t) => bookings.filter((b) => b.type === t).length;
+    const nights = bookings.filter((b) => b.type === 'hotel').reduce((a, b) => a + nightsOf(b), 0);
+    const opt = { day: 'numeric', month: 'short' };
+    box.replaceChildren(
+      h('div', { class: 'sum-range' },
+        h('b', { text: `${fmtDay(first, opt)} – ${fmtDay(last, opt)}` }),
+        h('span', { text: `${days} ${days === 1 ? 'Tag' : 'Tage'}` })),
+      h('div', { class: 'sum-stats' },
+        h('span', {}, h('b', { text: String(count('flight')) }), ' Flüge'),
+        h('span', {}, h('b', { text: String(count('hotel')) }), count('hotel') === 1 ? ' Unterkunft' : ' Unterkünfte'),
+        h('span', {}, h('b', { text: String(nights) }), ' Nächte'))
+    );
+  }
+
+  // Reisetag relativ zum Abflug (Tag 1 = Abflugtag)
+  function tripDay(iso) {
+    const start = (store.get('trip', {}).start || '').slice(0, 10);
+    if (!start) return 0;
+    const d = Math.round((new Date(iso + 'T00:00') - new Date(start + 'T00:00')) / 86400000) + 1;
+    return d >= 1 ? d : 0;
+  }
+
+  function checkoutRow(b) {
+    return h('div', { class: 'itin-mini' + (b.endDate < todayISO() ? ' past' : '') },
+      h('span', { class: 'mini-ico', 'aria-hidden': 'true', text: '🧳' }),
+      h('span', { class: 'mini-text' }, h('b', { text: 'Check-out' }), ' ' + b.name),
+      h('span', { class: 'mini-time', text: coWin(b) }));
+  }
+
   function render() {
     bookings.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
     renderFilter();
+    renderSummary();
     const filtered = bookings.filter((b) => filter === 'all' || b.type === filter);
     const pastCount = filtered.filter(isPast).length;
     const visible = filtered.filter((b) => showPast || !isPast(b));
@@ -229,23 +288,42 @@
 
     const list = $('#plan-list');
     if (!visible.length) {
-      list.replaceChildren(h('div', { class: 'card empty' },
+      list.replaceChildren(h('div', { class: 'empty' },
         h('span', { class: 'big', text: '🗺️' }),
-        bookings.length ? 'Keine kommenden Einträge in dieser Ansicht.' : 'Noch nichts geplant. Füge oben Flüge, Unterkünfte, Transport oder Aktivitäten hinzu – oder scanne eine Bordkarte.'));
+        h('b', { text: bookings.length ? 'Hier ist nichts mehr offen.' : 'Noch nichts geplant.' }),
+        h('span', { text: bookings.length ? 'Andere Ansicht wählen oder vergangene Einträge einblenden.' : 'Lege mit „Neu“ Flüge und Unterkünfte an oder importiere eine Buchungsbestätigung.' })));
     } else {
       const today = todayISO();
       const tomorrow = localISO(new Date(Date.now() + 86400000));
-      const out = [];
-      let lastDay = null;
-      for (const b of visible) {
-        if (b.date !== lastDay) {
-          lastDay = b.date;
-          const rel = b.date === today ? 'Heute · ' : b.date === tomorrow ? 'Morgen · ' : '';
-          out.push(h('div', { class: 'day-head', text: rel + fmtDay(b.date, { weekday: 'long', day: 'numeric', month: 'long' }) }));
+      // Einträge nach Tag gruppieren, Check-outs als eigene Zeile am Abreisetag
+      const days = new Map();
+      const add = (iso, el, order) => { if (!days.has(iso)) days.set(iso, []); days.get(iso).push([order, el]); };
+      for (const b of visible) add(b.date, card(b), sortKey(b));
+      const active = new Set(visible.filter((b) => !isPast(b)).map((b) => b.date));
+      if (filter === 'all' || filter === 'hotel') {
+        for (const b of visible) {
+          if (b.type !== 'hotel' || !b.endDate || b.endDate === b.date) continue;
+          if (!showPast && b.endDate < today) continue;
+          add(b.endDate, checkoutRow(b), b.endDate + 'T' + (b.checkoutTime || '11:00') + '!');
         }
-        out.push(card(b));
       }
-      list.replaceChildren(...out);
+      const out = [...days.keys()].sort().map((iso) => {
+        const d = new Date(iso + 'T00:00');
+        const rel = iso === today ? 'Heute' : iso === tomorrow ? 'Morgen' : '';
+        const td = tripDay(iso);
+        const items = days.get(iso).sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
+        return h('section', { class: `itin-day${iso === today ? ' today' : ''}${iso < today && !active.has(iso) ? ' past' : ''}` },
+          h('div', { class: 'itin-date' },
+            h('b', { text: String(d.getDate()) }),
+            h('span', { text: d.toLocaleDateString('de-AT', { month: 'short' }).replace('.', '') }),
+            h('small', { text: d.toLocaleDateString('de-AT', { weekday: 'short' }).replace('.', '') })),
+          h('div', { class: 'itin-items' },
+            h('div', { class: 'itin-label' },
+              h('b', { text: rel || d.toLocaleDateString('de-AT', { weekday: 'long' }) }),
+              td ? h('span', { text: 'Reisetag ' + td }) : null),
+            items));
+      });
+      list.replaceChildren(h('div', { class: 'itin' }, out));
     }
     renderNextUp();
     if (planView === 'hotels') renderHotels();
@@ -258,16 +336,18 @@
     if (!upcoming.length) { box.replaceChildren(); return; }
     box.replaceChildren(h('div', { class: 'card' },
       h('h2', { text: 'Als Nächstes' }),
-      h('div', { class: 'next-list' }, upcoming.map((b) => h('button', {
-        class: 'next-item', type: 'button',
-        onclick: () => { history.replaceState(null, '', '#plan'); $('.tabbar [data-tab="plan"]').click(); }
-      },
-        h('span', { class: 'booking-icon', text: iconOf(b) }),
-        h('span', { class: 'next-text' },
-          h('b', { text: titleOf(b) }),
-          h('small', { text: fmtDay(b.date) + (startTime(b) && b.type !== 'hotel' ? ', ' + startTime(b) : '') })
-        )
-      )))
+      h('div', { class: 'next-list' }, upcoming.map((b) => {
+        const d = new Date(b.date + 'T00:00');
+        const when = b.type === 'hotel' ? 'Check-in ' + (ciWin(b) || '') : startTime(b);
+        return h('button', {
+          class: 'next-item ' + b.type, type: 'button',
+          onclick: () => { history.replaceState(null, '', '#plan'); $('.tabbar [data-tab="plan"]').click(); }
+        },
+          h('span', { class: 'next-date' }, h('b', { text: String(d.getDate()) }), h('small', { text: d.toLocaleDateString('de-AT', { month: 'short' }).replace('.', '') })),
+          h('span', { class: 'next-text' },
+            h('b', { text: iconOf(b) + ' ' + titleOf(b) }),
+            h('small', { text: [fmtDay(b.date), when].filter(Boolean).join(', ') })));
+      }))
     ));
   }
 
@@ -348,9 +428,11 @@
       const last = bookings.filter((b) => !isPast(b)).slice(-1)[0];
       d.date = last ? endDateOf(last) : (trip.start || '').slice(0, 10);
     }
-    $('#booking-fields').replaceChildren(...FIELDS[type].map((f) => (f.row
-      ? h('div', { class: 'two-col' }, f.row.map((x) => fieldEl(x, d)))
-      : fieldEl(f, d))));
+    $('#booking-fields').replaceChildren(...FIELDS[type].map((f) => {
+      if (!f.row) return fieldEl(f, d);
+      const row = h('div', { class: f.row.length === 3 ? 'time-row' : 'two-col' }, f.row.map((x) => fieldEl(x, d)));
+      return f.group ? h('fieldset', { class: 'field-group' }, h('legend', { text: f.group }), row) : row;
+    }));
     renderFormFiles();
     dlg.showModal();
   }
@@ -367,6 +449,8 @@
       data[f.k] = v;
     }
     if (type === 'hotel' && data.endDate && data.endDate < data.date) { toast('Check-out liegt vor Check-in'); return; }
+    if (type === 'hotel' && ((data.checkinTime && data.checkinTimeTo && data.checkinTimeTo < data.checkinTime) ||
+      (data.checkoutTimeFrom && data.checkoutTime && data.checkoutTime < data.checkoutTimeFrom))) { toast('„bis“ liegt vor „von“'); return; }
     if (type === 'flight') {
       data.flightNo = data.flightNo.replace(/^([A-Z0-9]{2})\s*0*(\d)/, '$1 $2');
       if (!data.airline) data.airline = AIRLINES[data.flightNo.slice(0, 2)] || '';
@@ -387,7 +471,9 @@
     toast('Gespeichert');
   });
   $('#booking-cancel').addEventListener('click', () => dlg.close());
-  for (const b of $$('[data-add]')) b.addEventListener('click', () => openForm(b.dataset.add, null));
+  for (const b of $$('[data-add]')) b.addEventListener('click', () => { $('#add-dialog').close(); openForm(b.dataset.add, null); });
+  $('#add-open').addEventListener('click', () => $('#add-dialog').showModal());
+  $('#add-close').addEventListener('click', () => $('#add-dialog').close());
   $('#plan-past-toggle').addEventListener('click', () => { showPast = !showPast; render(); });
 
   // ---------- Fahrer-Ansicht ----------
@@ -532,61 +618,47 @@
 
   // ---------- Übersicht Unterkünfte ----------
   const addDaysISO = (iso, n) => localISO(new Date(new Date(iso + 'T12:00').getTime() + n * 86400000));
-  const nightsText = (n) => `${n} ${n === 1 ? 'Nacht' : 'Nächte'}`;
 
   function renderHotels() {
     const box = $('#hotel-overview');
     const hotels = bookings.filter((b) => b.type === 'hotel').sort((a, b) => a.date.localeCompare(b.date));
     if (!hotels.length) {
-      box.replaceChildren(h('div', { class: 'card empty' }, h('span', { class: 'big', text: '🏨' }),
-        'Noch keine Unterkünfte. Importiere eine Buchungsbestätigung oder lege eine an.'));
+      box.replaceChildren(h('div', { class: 'empty' }, h('span', { class: 'big', text: '🏨' }),
+        h('b', { text: 'Noch keine Unterkünfte.' }),
+        h('span', { text: 'Importiere eine Buchungsbestätigung oder lege eine Unterkunft mit „Neu“ an.' })));
       return;
     }
-    const total = hotels.reduce((a, b) => a + nightsOf(b), 0);
-    const last = hotels.reduce((m, b) => (endDateOf(b) > m ? endDateOf(b) : m), hotels[0].date);
     // Nächte mit Nachtflug gelten nicht als Lücke
     const overnight = new Set(bookings.filter((b) => b.type === 'flight' && b.depTime && b.arrTime && b.arrTime < b.depTime).map((b) => b.date));
     const today = todayISO();
-    const out = [h('div', { class: 'card hotel-sum' },
-      h('div', {}, h('b', { text: String(hotels.length) }), h('small', { text: hotels.length === 1 ? 'Unterkunft' : 'Unterkünfte' })),
-      h('div', {}, h('b', { text: String(total) }), h('small', { text: 'Nächte' })),
-      h('div', {}, h('b', { text: `${fmtDay(hotels[0].date, { day: 'numeric', month: 'short' })} – ${fmtDay(last, { day: 'numeric', month: 'short' })}` }), h('small', { text: 'Zeitraum' }))
-    )];
+    const out = [];
     let prev = null;
     for (const b of hotels) {
       if (prev && prev.endDate) {
         if (b.date > prev.endDate) {
           const gap = [];
           for (let d = prev.endDate; d < b.date; d = addDaysISO(d, 1)) if (!overnight.has(d)) gap.push(d);
-          if (gap.length) out.push(h('div', { class: 'gap-warn' }, `⚠️ ${nightsText(gap.length)} ohne Unterkunft: ${fmtDay(gap[0])}${gap.length > 1 ? ' – ' + fmtDay(addDaysISO(gap[gap.length - 1], 1)) : ''}`));
+          if (gap.length) out.push(h('div', { class: 'gap-warn' }, `${nightsText(gap.length)} ohne Unterkunft: ${fmtDay(gap[0])}${gap.length > 1 ? ' – ' + fmtDay(addDaysISO(gap[gap.length - 1], 1)) : ''}`));
         } else if (b.date < prev.endDate) {
-          out.push(h('div', { class: 'gap-warn overlap' }, `⚠️ Überschneidung: „${prev.name}“ und „${b.name}“`));
+          out.push(h('div', { class: 'gap-warn overlap' }, `Überschneidung: „${prev.name}“ und „${b.name}“`));
         }
       } else if (prev && !prev.endDate) {
-        out.push(h('div', { class: 'gap-warn' }, `ℹ️ Bei „${prev.name}“ fehlt das Check-out-Datum`));
+        out.push(h('div', { class: 'gap-warn' }, `Bei „${prev.name}“ fehlt das Check-out-Datum`));
       }
-      const n = nightsOf(b);
       const now = b.date <= today && today <= endDateOf(b);
-      out.push(h('div', { class: `card hotel-item${isPast(b) ? ' past' : ''}${now ? ' now' : ''}` },
-        h('div', { class: 'hotel-head' },
-          h('div', { class: 'hotel-nights' }, h('b', { text: n ? String(n) : '–' }), h('small', { text: n === 1 ? 'Nacht' : 'Nächte' })),
-          h('div', { class: 'hotel-title' },
-            h('b', { text: b.name }),
-            h('small', { text: [b.city, now ? '● jetzt' : ''].filter(Boolean).join(' · ') })),
-          h('button', { class: 'mini-btn', type: 'button', 'aria-label': 'Bearbeiten', onclick: () => openForm('hotel', b) }, '✎')
-        ),
-        h('div', { class: 'hotel-dates' },
-          h('div', {}, h('small', { text: 'Check-in' }), h('b', { text: fmtDay(b.date) }), h('span', { text: b.checkinTime ? 'ab ' + b.checkinTime : '' })),
-          h('span', { class: 'route-arrow', text: '→' }),
-          h('div', {}, h('small', { text: 'Check-out' }), h('b', { text: b.endDate ? fmtDay(b.endDate) : '?' }), h('span', { text: b.checkoutTime ? 'bis ' + b.checkoutTime : '' }))
-        ),
-        b.address ? h('div', { class: 'booking-sub', text: '📍 ' + b.address }) : null,
+      out.push(h('article', { class: `booking hotel hotel-item${isPast(b) ? ' past' : ''}${now ? ' now' : ''}` },
+        h('div', { class: 'card-tools' },
+          h('button', { class: 'mini-btn', type: 'button', 'aria-label': 'Bearbeiten', onclick: () => openForm('hotel', b) }, '✎')),
+        h('div', { class: 'card-kicker' }, h('span', { text: '🏨 ' + (b.city || 'Unterkunft') }), now ? h('span', { class: 'now-badge', text: 'Jetzt hier' }) : null),
+        h('div', { class: 'card-title', text: b.name }),
+        stayBar(b),
+        b.address ? h('div', { class: 'booking-sub addr', text: b.address }) : null,
+        b.ref ? h('div', { class: 'chip-row' }, copyChip('Buchung', b.ref)) : null,
         fileRow(b),
         h('div', { class: 'booking-actions' },
-          linkBtn('🗺 Maps', mapsUrl(b.address || [b.name, b.city].filter(Boolean).join(', '))),
-          b.phone ? h('a', { class: 'btn small', href: 'tel:' + b.phone.replace(/[^\d+]/g, '') }, '📞 ' + b.phone) : null,
-          h('button', { class: 'btn small', type: 'button', onclick: () => showForDriver(b) }, '🚕 Fahrer')
-        )
+          act('🗺', 'Maps', { href: mapsUrl(hotelQuery(b)) }),
+          b.phone ? act('📞', b.phone, { href: telHref(b.phone) }) : null,
+          act('🚕', 'Fahrer', { onclick: () => showForDriver(b) }))
       ));
       if (!prev || !prev.endDate || endDateOf(b) > endDateOf(prev)) prev = b;
     }
@@ -617,7 +689,7 @@
   window.TC.plan = {
     TYPES, AIRLINES, AIRPORTS, parseBCBP, openForm, attachFiles,
     addFlights: (legs, files) => addScannedLegs(legs, files),
-    all: () => bookings, isPast, titleOf, iconOf, fmtDay, airportName
+    all: () => bookings, isPast, titleOf, iconOf, fmtDay, airportName, ciWin, coWin
   };
 
   render();

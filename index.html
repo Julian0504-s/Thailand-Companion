@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Thailand Companion</title>
   <meta name="description" content="Offline-Reisebegleiter für Thailand">
-  <meta name="theme-color" content="#0b6e63" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d1b1a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef3f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1715" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Thailand">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -201,19 +202,15 @@
 
     <!-- 5. Reiseplan / Buchungen -->
     <section id="tab-plan" class="tab" data-title="Reiseplan" hidden>
-      <div class="segmented money-switch" role="tablist" aria-label="Ansicht">
-        <button type="button" role="tab" data-plan-view="timeline">🗓 Zeitleiste</button>
-        <button type="button" role="tab" data-plan-view="hotels">🏨 Unterkünfte</button>
+      <div id="plan-summary" class="plan-summary"></div>
+      <div class="plan-tools">
+        <button class="btn primary" type="button" id="add-open">＋ Neu</button>
+        <button class="btn" type="button" id="import-start-btn">📥 Import</button>
+        <button class="btn" type="button" id="scan-start">📷 Scan</button>
       </div>
-      <div class="add-grid">
-        <button class="add-tile" type="button" data-add="flight"><span>✈️</span>Flug</button>
-        <button class="add-tile" type="button" data-add="hotel"><span>🏨</span>Unterkunft</button>
-        <button class="add-tile" type="button" data-add="transport"><span>🚌</span>Transport</button>
-        <button class="add-tile" type="button" data-add="activity"><span>🎟️</span>Aktivität</button>
-      </div>
-      <div class="actions-row">
-        <button class="btn primary" type="button" id="import-start-btn">📥 Importieren</button>
-        <button class="btn primary" type="button" id="scan-start">📷 Bordkarte</button>
+      <div class="segmented" role="tablist" aria-label="Ansicht">
+        <button type="button" role="tab" data-plan-view="timeline">Zeitleiste</button>
+        <button type="button" role="tab" data-plan-view="hotels">Unterkünfte</button>
       </div>
       <div id="plan-timeline" class="tab">
         <div class="chips-scroll" id="plan-filter" role="tablist"></div>
@@ -316,6 +313,19 @@
     </form>
   </dialog>
 
+  <dialog id="add-dialog">
+    <div class="form">
+      <h2>Was möchtest du anlegen?</h2>
+      <div class="add-grid">
+        <button class="add-tile" type="button" data-add="flight"><span>✈️</span>Flug</button>
+        <button class="add-tile" type="button" data-add="hotel"><span>🏨</span>Unterkunft</button>
+        <button class="add-tile" type="button" data-add="transport"><span>🚌</span>Transport</button>
+        <button class="add-tile" type="button" data-add="activity"><span>🎟️</span>Aktivität</button>
+      </div>
+      <button class="btn ghost block" type="button" id="add-close">Abbrechen</button>
+    </div>
+  </dialog>
+
   <dialog id="scan-dialog">
     <div class="form">
       <h2>Bordkarte scannen</h2>
@@ -392,13 +402,13 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
-  <script src="js/files.js?v=5"></script>
-  <script src="js/calendar.js?v=5"></script>
-  <script src="js/plan.js?v=5"></script>
-  <script src="js/importer.js?v=5"></script>
-  <script src="js/links.js?v=5"></script>
-  <script src="js/cash.js?v=5"></script>
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/files.js?v=6"></script>
+  <script src="js/calendar.js?v=6"></script>
+  <script src="js/plan.js?v=6"></script>
+  <script src="js/importer.js?v=6"></script>
+  <script src="js/links.js?v=6"></script>
+  <script src="js/cash.js?v=6"></script>
 </body>
 </html>

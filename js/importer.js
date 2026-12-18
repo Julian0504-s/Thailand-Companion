@@ -87,8 +87,13 @@
     for (const w of windowAfter(text, re, stopRe)) {
       const d = findDate(w);
       if (d) {
-        const t = findTimes(w).find((tt) => tt.index >= d.end || tt.index < d.index);
-        return { date: d.value, time: t ? t.value : '' };
+        const ts = findTimes(w).filter((tt) => tt.index >= d.end || tt.index < d.index).slice(0, 2);
+        const before = ts[0] ? w.slice(Math.max(0, ts[0].index - 12), ts[0].index) : '';
+        return {
+          date: d.value, times: ts.map((t) => t.value),
+          untilOnly: ts.length === 1 && /(?:bis|until|till|by|before|vor)\s*$/i.test(before),
+          fromOnly: ts.length === 1 && /(?:ab|from|after|nach)\s*$/i.test(before)
+        };
       }
     }
     return null;
@@ -159,8 +164,12 @@
 
     return {
       type: 'hotel', name, city, address: address.slice(0, 200), phone,
-      date: ci.date, checkinTime: ci.time,
-      endDate: co ? co.date : '', checkoutTime: co ? co.time : '',
+      date: ci.date,
+      checkinTime: ci.untilOnly ? '' : ci.times[0] || '',
+      checkinTimeTo: ci.untilOnly ? ci.times[0] : ci.times[1] || '',
+      endDate: co ? co.date : '',
+      checkoutTimeFrom: co && (co.times.length > 1 || co.fromOnly) ? co.times[0] : '',
+      checkoutTime: co ? (co.times.length > 1 ? co.times[1] : co.fromOnly ? '' : co.times[0] || '') : '',
       ref: refX ? refX[1] : '', notes: pin ? 'PIN: ' + pin[1] : ''
     };
   }
@@ -319,8 +328,8 @@
       const ho = res.hotel;
       const rows = [
         ['Unterkunft', ho.name || '–'], ['Ort', ho.city],
-        ['Check-in', P.fmtDay(ho.date) + (ho.checkinTime ? ' ab ' + ho.checkinTime : '')],
-        ['Check-out', ho.endDate ? P.fmtDay(ho.endDate) + (ho.checkoutTime ? ' bis ' + ho.checkoutTime : '') : '–'],
+        ['Check-in', [P.fmtDay(ho.date), P.ciWin(ho)].filter(Boolean).join(', ')],
+        ['Check-out', ho.endDate ? [P.fmtDay(ho.endDate), P.coWin(ho)].filter(Boolean).join(', ') : '–'],
         ['Adresse', ho.address], ['Telefon', ho.phone], ['Buchungsnr.', ho.ref]
       ].filter((r) => r[1]);
       parts.push(h('h3', { text: '🏨 Unterkunft erkannt' }),
